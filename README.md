@@ -14,4 +14,5 @@ Aplikasi tree untuk mencari largest monotonically increasing subsequence dari ur
 
 **Note :** Tugas ini dipresentasikan pada minggu ke 7
 
+<img width="940" height="702" alt="image" src="https://github.com/user-attachments/assets/a975d1a4-3f4c-4467-8694-428f1010ec46" />
 
