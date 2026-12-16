@@ -983,6 +983,25 @@
     URL.revokeObjectURL(url);
   }
 
-  // Inisialisasi awal langsung dengan contoh Slide 3
+  // Inisialisasi awal (mendukung parameter URL opsional ?seq=...&mode=...&select=...)
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramSeq = urlParams.get("seq");
+  const paramMode = urlParams.get("mode");
+  const paramSelect = urlParams.get("select");
+
+  if (paramSeq) {
+    el.seqInput.value = paramSeq;
+  }
+  if (paramMode && MODES[paramMode]) {
+    el.modeSelect.value = paramMode;
+  }
+
   runAnalysis();
+
+  if (paramSelect !== null && state.dpResult) {
+    const selIdx = Number(paramSelect);
+    if (Number.isInteger(selIdx) && selIdx >= 0 && selIdx < state.dpResult.optimalPaths.length) {
+      selectSolution(selIdx);
+    }
+  }
 })();
