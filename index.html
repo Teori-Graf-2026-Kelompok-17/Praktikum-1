@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tugas Praktikum 1 — LMIS Tree Visualizer | Teori Graph</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <div class="badge">EF234304 &bull; TEORI GRAPH &bull; TUGAS PRAKTIKUM 1</div>
+      <h1>Largest Monotonically Increasing Subsequence (LMIS)</h1>
+      <p class="subtitle">Aplikasi Tree (TG 02 Slide 3) &bull; Visualisasi Interaktif, Dynamic Programming O(n&sup2;), dan Patience Sorting O(n log n)</p>
+    </div>
+    <div class="header-actions">
+      <button id="btnExportSvg" class="btn btn-secondary" title="Unduh diagram Tree dalam format SVG">Ekspor SVG</button>
+      <button id="btnExportJson" class="btn btn-secondary" title="Unduh laporan analisis lengkap dalam format JSON">Ekspor JSON</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Panel Kontrol Kiri -->
+    <aside class="sidebar">
+      <section class="card">
+        <h2>1. Input Urutan Bilangan</h2>
+        <label for="seqInput" class="field-label">Pisahkan angka dengan koma, spasi, atau baris baru (mendukung bilangan negatif &amp; desimal):</label>
+        <textarea id="seqInput" rows="3" spellcheck="false">4, 1, 13, 7, 0, 2, 8, 11, 3</textarea>
+        <div id="inputError" class="error-box hidden"></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="modeSelect" class="field-label">Mode Monotonik</label>
+            <select id="modeSelect">
+              <option value="strict-inc" selected>Strictly Increasing (a &lt; b)</option>
+              <option value="non-dec">Non-Decreasing (a &le; b)</option>
+              <option value="strict-dec">Strictly Decreasing (a &gt; b)</option>
+              <option value="non-inc">Non-Increasing (a &ge; b)</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btnAnalyze" class="btn btn-primary btn-full">Analisis &amp; Bangun Tree</button>
+
+        <div class="preset-section">
+          <span class="mini-label">Preset Cepat:</span>
+          <div class="chip-row">
+            <button class="chip" data-preset="slide">Slide 3 (4, 1, 13...)</button>
+            <button class="chip" data-preset="dup">Duplikat</button>
+            <button class="chip" data-preset="neg">Negatif &amp; Desimal</button>
+            <button class="chip" data-preset="sorted">Naik Terurut</button>
+          </div>
+        </div>
+
+        <div class="generator-box">
+          <span class="mini-label">Generator Acak &amp; Import File:</span>
+          <div class="gen-controls">
+            <label>n <input id="randCount" type="number" value="9" min="1" max="200" /></label>
+            <label>min <input id="randMin" type="number" value="0" /></label>
+            <label>max <input id="randMax" type="number" value="20" /></label>
+            <button id="btnRandom" class="btn btn-secondary btn-sm">Acak</button>
+          </div>
+          <label class="file-upload-btn">
+            <input id="fileInput" type="file" accept=".txt,.csv" hidden />
+            <span>Muat dari File (.txt / .csv)</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Daftar Solusi Optimal</h2>
+        <p class="hint">Klik salah satu solusi di bawah untuk menyorot jalurnya pada Tree dan urutan input.</p>
+        <div class="solution-toolbar">
+          <button id="btnShowAllPaths" class="btn btn-secondary btn-sm">Sorot Semua Jalur Optimal</button>
+          <span id="solutionCountBadge" class="pill">0 solusi</span>
+        </div>
+        <div id="solutionList" class="solution-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. Perbandingan Algoritma</h2>
+        <div id="benchmarkTable" class="benchmark-grid"></div>
+      </section>
+    </aside>
+
+    <!-- Area Visualisasi & Detail Kanan -->
+    <section class="workspace">
+      <!-- Ringkasan Statistik & Properti Tree -->
+      <div class="stats-grid">
+        <div class="stat-card accent">
+          <span class="stat-label">Panjang LMIS (Height)</span>
+          <strong id="statLength" class="stat-value">-</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Solusi Optimal</span>
+          <strong id="statSolutions" class="stat-value">-</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Vertex (v) / Edge (e = v-1)</span>
+          <strong id="statVE" class="stat-value">-</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Internal / Pendant (Leaf)</span>
+          <strong id="statLeaves" class="stat-value">-</strong>
+        </div>
+      </div>
+
+      <!-- Strip Urutan Input -->
+      <section class="card compact">
+        <div class="card-header-row">
+          <h2>Urutan Input (Indeks &amp; Nilai)</h2>
+          <span id="activePathLabel" class="active-path-label">Menampilkan semua jalur optimal</span>
+        </div>
+        <div id="sequenceStrip" class="sequence-strip"></div>
+      </section>
+
+      <!-- Kanvas Tree Interaktif -->
+      <section class="card canvas-card">
+        <div class="card-header-row wrap">
+          <h2>Visualisasi Tree (Sesuai TG 02 Slide 3)</h2>
+          <div class="canvas-toolbar">
+            <button id="btnAnimPlay" class="btn btn-secondary btn-sm" title="Animasi pembangunan tree langkah demi langkah">&#9654; Animasi</button>
+            <button id="btnAnimStep" class="btn btn-secondary btn-sm" title="Tambah 1 simpul">+1 Step</button>
+            <button id="btnAnimReset" class="btn btn-secondary btn-sm" title="Tampilkan penuh">Penuh</button>
+            <span class="divider"></span>
+            <button id="btnZoomOut" class="btn btn-secondary btn-sm" title="Perkecil">&minus;</button>
+            <button id="btnZoomReset" class="btn btn-secondary btn-sm" title="Paskan ke layar">Fit</button>
+            <button id="btnZoomIn" class="btn btn-secondary btn-sm" title="Perbesar">+</button>
+          </div>
+        </div>
+
+        <div id="treeWarning" class="warning-box hidden"></div>
+
+        <div id="canvasViewport" class="canvas-viewport">
+          <svg id="treeSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div id="nodeInspector" class="node-inspector hidden"></div>
+        </div>
+
+        <div class="legend-bar">
+          <span><i class="dot dot-root"></i> Root (Dummy)</span>
+          <span><i class="dot dot-normal"></i> Simpul Biasa</span>
+          <span><i class="dot dot-optimal"></i> Jalur LMIS Optimal</span>
+          <span><i class="dot dot-selected"></i> Jalur Terpilih</span>
+          <span class="legend-tip">Tip: Scroll untuk zoom, seret untuk menggeser, klik simpul untuk detail jalur.</span>
+        </div>
+      </section>
+
+      <!-- Tabel Dynamic Programming -->
+      <section class="card compact">
+        <div class="card-header-row">
+          <h2>Tabel Dynamic Programming O(n&sup2;)</h2>
+          <span class="hint">dp[i] = panjang maksimum berakhir di indeks i &bull; count[i] = banyaknya jalur optimal ke indeks i</span>
+        </div>
+        <div class="table-scroll">
+          <table id="dpTable" class="dp-table"></table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
